@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CI/CD with GitHub Actions and Jenkins</title>
+  <style>
+    :root {
+      --bg-1: #0f172a;
+      --bg-2: #1e293b;
+      --card: rgba(255, 255, 255, 0.12);
+      --card-border: rgba(255, 255, 255, 0.22);
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #22d3ee;
+      --accent-2: #818cf8;
+      --success: #34d399;
+      --danger: #fb7185;
+      --track: #e5e7eb;
+      --ground: #94a3b8;
+      --dino: #0f172a;
+      --obstacle: #f97316;
+      --sun: #facc15;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Inter", "Segoe UI", Roboto, Arial, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(1200px 600px at 10% -20%, #334155 0%, transparent 40%),
+        radial-gradient(1200px 600px at 90% 120%, #312e81 0%, transparent 45%),
+        linear-gradient(135deg, var(--bg-1), var(--bg-2));
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
+
+    .container {
+      width: min(950px, 100%);
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 20px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 20px 60px rgba(2, 6, 23, 0.4);
+      padding: 28px;
+    }
+
+    .title {
+      margin: 0 0 6px;
+      font-size: clamp(1.5rem, 2.5vw, 2.2rem);
+      letter-spacing: 0.2px;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.98rem;
+    }
+
+    .pipeline {
+      margin: 12px 0 24px;
+      color: #cbd5e1;
+      font-weight: 600;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 16px;
+      padding: 14px;
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.45);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+    }
+
+    .stats {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .chip {
+      background: rgba(30, 41, 59, 0.7);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      border-radius: 999px;
+      padding: 8px 12px;
+      font-size: 0.9rem;
+      color: #dbeafe;
+    }
+
+    .chip strong {
+      color: white;
+      margin-left: 6px;
+      min-width: 38px;
+      display: inline-block;
+      text-align: right;
+    }
+
+    .controls {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    label {
+      color: #cbd5e1;
+      font-size: 0.9rem;
+    }
+
+    select, button {
+      border: none;
+      outline: none;
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+
+    select {
+      background: #0b1220;
+      color: #e2e8f0;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      cursor: pointer;
+    }
+
+    button {
+      cursor: pointer;
+      color: white;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      box-shadow: 0 8px 18px rgba(34, 211, 238, 0.25);
+      transition: transform 0.12s ease, filter 0.12s ease;
+    }
+
+    button:hover { filter: brightness(1.08); }
+    button:active { transform: translateY(1px); }
+
+    .ghost {
+      background: rgba(51, 65, 85, 0.85);
+      box-shadow: none;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+    }
+
+    #dino-game {
+      position: relative;
+      width: 100%;
+      height: 220px;
+      border-radius: 16px;
+      overflow: hidden;
+      background: linear-gradient(180deg, #dbeafe 0%, #e0f2fe 45%, #f8fafc 100%);
+      border: 2px solid rgba(148, 163, 184, 0.4);
+      user-select: none;
+    }
+
+    .sun {
+      position: absolute;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: var(--sun);
+      right: 24px;
+      top: 20px;
+      box-shadow: 0 0 0 8px rgba(250, 204, 21, 0.18);
+    }
+
+    .cloud {
+      position: absolute;
+      background: rgba(255, 255, 255, 0.8);
+      border-radius: 999px;
+      filter: blur(0.2px);
+    }
+    .cloud::before,
+    .cloud::after {
+      content: "";
+      position: absolute;
+      background: inherit;
+      border-radius: inherit;
+    }
+    .c1 { width: 80px; height: 24px; left: 50px; top: 34px; }
+    .c1::before { width: 28px; height: 28px; left: 12px; top: -12px; }
+    .c1::after  { width: 34px; height: 30px; left: 36px; top: -14px; }
+
+    .c2 { width: 100px; height: 26px; left: 240px; top: 20px; opacity: .9; }
+    .c2::before { width: 30px; height: 30px; left: 18px; top: -12px; }
+    .c2::after  { width: 34px; height: 34px; left: 46px; top: -16px; }
+
+    .ground {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 34px;
+      background:
+        repeating-linear-gradient(
+          90deg,
+          #cbd5e1 0 16px,
+          #e2e8f0 16px 28px
+        );
+      border-top: 2px dashed var(--ground);
+    }
+
+    #dino {
+      width: 34px;
+      height: 34px;
+      position: absolute;
+      left: 70px;
+      bottom: 34px;
+      border-radius: 7px;
+      background: var(--dino);
+      box-shadow: inset -3px -3px 0 rgba(255,255,255,0.12);
+    }
+
+    #dino::before {
+      content: "";
+      position: absolute;
+      width: 8px;
+      height: 8px;
+      right: 6px;
+      top: 8px;
+      border-radius: 50%;
+      background: #f8fafc;
+    }
+
+    #obstacle {
+      width: 22px;
+      height: 44px;
+      position: absolute;
+      right: -30px;
+      bottom: 34px;
+      border-radius: 4px;
+      background: var(--obstacle);
+      box-shadow: inset -3px -3px 0 rgba(0,0,0,0.2);
+    }
+
+    .jump {
+      animation: jumpAnimation 420ms cubic-bezier(.3,.75,.2,1);
+    }
+
+    @keyframes jumpAnimation {
+      0%   { transform: translateY(0); }
+      45%  { transform: translateY(-95px); }
+      100% { transform: translateY(0); }
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(15, 23, 42, 0.45);
+      color: white;
+      text-align: center;
+      padding: 12px;
+    }
+
+    .overlay.show { display: flex; }
+
+    .overlay-card {
+      background: rgba(15, 23, 42, 0.86);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      border-radius: 14px;
+      padding: 16px 18px;
+      max-width: 320px;
+    }
+
+    .overlay h3 {
+      margin: 0 0 8px;
+      color: #f8fafc;
+    }
+
+    .overlay p {
+      margin: 0 0 14px;
+      color: #cbd5e1;
+      font-size: 0.92rem;
+      line-height: 1.4;
+    }
+
+    .hint {
+      margin-top: 12px;
+      color: #cbd5e1;
+      font-size: 0.9rem;
+      text-align: center;
+    }
+
+    @media (max-width: 640px) {
+      .container { padding: 18px; }
+      #dino-game { height: 200px; }
+      #dino { left: 46px; }
+      .toolbar { padding: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <h1 class="title">🚀 CI/CD Pipeline project third in <br> Jenkins + docker + Github Action</h1>
+    <p class="subtitle">Beautiful UI + Interactive Dino Runner</p>
+    <p class="pipeline">GitHub Actions → Docker Hub → Jenkins → AWS EC2</p>
+
+    <section class="toolbar">
+      <div class="stats">
+        <div class="chip">Score <strong id="score">0</strong></div>
+        <div class="chip">High Score <strong id="highScore">0</strong></div>
+        <div class="chip">Status <strong id="statusText">Ready</strong></div>
+      </div>
+
+      <div class="controls">
+        <label for="speedSelect">Speed:</label>
+        <select id="speedSelect" aria-label="Game speed">
+          <option value="5">Easy</option>
+          <option value="7" selected>Normal</option>
+          <option value="10">Hard</option>
+        </select>
+        <button id="startBtn">Start Game</button>
+        <button id="resetHighBtn" class="ghost">Reset High Score</button>
+      </div>
+    </section>
+
+    <div id="dino-game" role="button" aria-label="Dino game area. Click to jump.">
+      <div class="sun"></div>
+      <div class="cloud c1"></div>
+      <div class="cloud c2"></div>
+
+      <div id="dino" aria-hidden="true"></div>
+      <div id="obstacle" aria-hidden="true"></div>
+      <div class="ground"></div>
+
+      <div id="overlay" class="overlay show">
+        <div class="overlay-card">
+          <h3>Press Start to Play</h3>
+          <p>Use <strong>Space</strong>, <strong>↑</strong>, or click/tap the game area to jump.</p>
+          <button id="overlayStartBtn">Start</button>
+        </div>
+      </div>
+    </div>
+
+    <p class="hint">Tip: Higher speed gives faster score growth. Beat your saved high score! 🏆</p>
+  </main>
+
+  <script>
+    const dino = document.getElementById("dino");
+    const obstacle = document.getElementById("obstacle");
+    const gameArea = document.getElementById("dino-game");
+    const overlay = document.getElementById("overlay");
+    const scoreEl = document.getElementById("score");
+    const highScoreEl = document.getElementById("highScore");
+    const statusText = document.getElementById("statusText");
+    const speedSelect = document.getElementById("speedSelect");
+    const startBtn = document.getElementById("startBtn");
+    const overlayStartBtn = document.getElementById("overlayStartBtn");
+    const resetHighBtn = document.getElementById("resetHighBtn");
+
+    const HIGH_SCORE_KEY = "dino_high_score_v1";
+
+    let score = 0;
+    let highScore = Number(localStorage.getItem(HIGH_SCORE_KEY) || 0);
+    let isRunning = false;
+    let obstacleRight = -30;
+    let speed = Number(speedSelect.value);
+    let animationId = null;
+    let lastFrame = 0;
+
+    highScoreEl.textContent = highScore;
+
+    function setStatus(text) {
+      statusText.textContent = text;
+    }
+
+    function jump() {
+      if (!isRunning) return;
+      if (!dino.classList.contains("jump")) {
+        dino.classList.add("jump");
+        setTimeout(() => dino.classList.remove("jump"), 420);
+      }
+    }
+
+    function randomObstacleHeight() {
+      const h = 30 + Math.floor(Math.random() * 30); // 30 - 59
+      obstacle.style.height = h + "px";
+    }
+
+    function resetPositions() {
+      obstacleRight = -30;
+      obstacle.style.right = obstacleRight + "px";
+      randomObstacleHeight();
+      dino.classList.remove("jump");
+    }
+
+    function updateHighScore() {
+      if (score > highScore) {
+        highScore = score;
+        localStorage.setItem(HIGH_SCORE_KEY, String(highScore));
+        highScoreEl.textContent = highScore;
+      }
+    }
+
+    function gameOver() {
+      isRunning = false;
+      cancelAnimationFrame(animationId);
+      updateHighScore();
+      setStatus("Game Over");
+
+      overlay.classList.add("show");
+      overlay.querySelector("h3").textContent = "Game Over!";
+      overlay.querySelector("p").innerHTML =
+        `Your score: <strong>${score}</strong><br/>High score: <strong>${highScore}</strong>`;
+      overlayStartBtn.textContent = "Play Again";
+    }
+
+    function startGame() {
+      speed = Number(speedSelect.value);
+      score = 0;
+      scoreEl.textContent = score;
+      setStatus("Running");
+      resetPositions();
+
+      overlay.classList.remove("show");
+      isRunning = true;
+      lastFrame = performance.now();
+      animationId = requestAnimationFrame(loop);
+    }
+
+    function loop(timestamp) {
+      if (!isRunning) return;
+
+      const delta = timestamp - lastFrame;
+      lastFrame = timestamp;
+
+      // normalize movement to ~60fps
+      const moveStep = speed * (delta / 16.67);
+      obstacleRight += moveStep;
+
+      const gameWidth = gameArea.clientWidth;
+      if (obstacleRight > gameWidth + 40) {
+        obstacleRight = -30;
+        randomObstacleHeight();
+        score += Math.max(1, Math.floor(speed / 2));
+        scoreEl.textContent = score;
+      }
+      obstacle.style.right = obstacleRight + "px";
+
+      // Collision detection
+      const dinoRect = dino.getBoundingClientRect();
+      const obsRect = obstacle.getBoundingClientRect();
+
+      const collision =
+        dinoRect.left < obsRect.right - 6 &&
+        dinoRect.right > obsRect.left + 6 &&
+        dinoRect.bottom > obsRect.top + 4;
+
+      if (collision) {
+        gameOver();
+        return;
+      }
+
+      animationId = requestAnimationFrame(loop);
+    }
+
+    // Controls
+    document.addEventListener("keydown", (event) => {
+      if (event.code === "Space" || event.code === "ArrowUp") {
+        event.preventDefault();
+        if (!isRunning && !overlay.classList.contains("show")) return;
+        if (!isRunning && overlay.classList.contains("show")) {
+          startGame();
+          return;
+        }
+        jump();
+      }
+    });
+
+    gameArea.addEventListener("click", () => {
+      if (!isRunning && overlay.classList.contains("show")) {
+        startGame();
+      } else {
+        jump();
+      }
+    });
+
+    startBtn.addEventListener("click", startGame);
+    overlayStartBtn.addEventListener("click", startGame);
+
+    speedSelect.addEventListener("change", () => {
+      speed = Number(speedSelect.value);
+      if (!isRunning) {
+        setStatus(`Ready (${speedSelect.options[speedSelect.selectedIndex].text})`);
+      }
+    });
+
+    resetHighBtn.addEventListener("click", () => {
+      highScore = 0;
+      localStorage.setItem(HIGH_SCORE_KEY, "0");
+      highScoreEl.textContent = "0";
+    });
+
+    // Initial state
+    setStatus(`Ready (${speedSelect.options[speedSelect.selectedIndex].text})`);
+    resetPositions();
+  </script>
+</body>
+</html>
